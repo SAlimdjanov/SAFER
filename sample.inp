@@ -1,0 +1,28 @@
+! SAFER u* Solver Sample input deck
+
+&safer_input
+
+   ! Mesh and geometry
+
+   n_nodes = 25           ! Number of solver nodes
+   length = 4.0           ! m
+   diameter = 0.012       ! m
+
+   ! Constant fluid properties
+
+   rho = 1000.0           ! kg/m^3
+   mu = 0.001             ! Pa-s
+
+   ! Boundary conditions and axial fluid gravity
+
+   p_in = 100010.0        ! Pa
+   p_out = 100000.0       ! Pa
+   axial_gravity = 0.0    ! m/s^2
+   reverse_flow = .true.  ! Enable flow reversal case
+
+   ! Loop controls
+
+   u_relax = 0.5       !
+   tol = 1.0e-10          ! m/s
+   max_iters = 500        ! Solver maximum iterations
+/
