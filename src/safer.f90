@@ -8,13 +8,12 @@
 !
 ! Version:     v0.1.0
 !
-! Brief:       Initializes and runs SAFER, a reactor safety analysis framework. The
-!              current version is capable of solving a BWR single-channel
-!              thermal-hydraulics model, with planned expansion to kinetics, fuel
-!              performance, and coupled reactor safety analysis.
+! Brief:       Initializes and runs SAFER, a reactor safety analysis framework. The current version
+!              is capable of solving for a steady 1D velocity profile, given an inlet and outlet
+!              pressure.
 !
-! Disclaimer:  For educational and research use only. Not for licensing or
-!              safety-critical reactor analysis.
+! Disclaimer:  For educational and research use only. Not for licensing or critical reactor safety
+!              analyses.
 
 program safer
 
