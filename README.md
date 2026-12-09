@@ -28,12 +28,10 @@ An early build of the $u*$ solver described in the Advanced Thermal-Hydraulics C
 The architecture is designed for future expansion to PWR, CANDU, SMR, HTGR, and advanced reactor applications.
 
 ```text
-.
-├── Makefile
-├── plot_results.py
 ├── safer
 ├── sample.inp
 ├── sample_output.txt
+├── sample_output_reversed.txt
 ├── src
 │   ├── core
 │   │   └── core_types.f90
@@ -44,6 +42,7 @@ The architecture is designed for future expansion to PWR, CANDU, SMR, HTGR, and 
 │   │   └── thermal_hydraulics
 │   │       ├── th_calculations.f90
 │   │       ├── th_closures.f90
+│   │       ├── th_driver.f90
 │   │       ├── th_initialize.f90
 │   │       ├── th_solvers.f90
 │   │       └── th_types.f90
@@ -51,14 +50,21 @@ The architecture is designed for future expansion to PWR, CANDU, SMR, HTGR, and 
 │   └── utils
 │       └── safer_utils.f90
 └── tests
+    └── test_u_star.f90
 ```
 
 ## Building and Running the Code
 
-After cloning the source, obtain CoolProp for water properties (described below) and build it. Then in the CLI, build SAFER:
+After cloning the source, obtain CoolProp for water properties (described below) and build it:
 
 ```bash
-make -f ./Makefile -B -j4 safer
+make coolprop
+```
+
+Then in the CLI, build SAFER:
+
+```bash
+make -j safer
 ```
 
 Use the CLI to run SAFER in its root directory with the provided sample files:
@@ -97,7 +103,7 @@ find external/CoolProp/build-static -name libCoolProp.a
 ## References
 
 <a id="ref-1"></a>
-[1] D. R. Novog. (2012). ENG PHYS 715: Advanced Nuclear Reactor Thermal-Hydraulic Analysis, Lecture Notes [PDF document]
+[1] D. R. Novog. (2012). ENG PHYS 715: Advanced Nuclear Reactor Thermal-Hydraulic Analysis, Lecture Notes [PDF documents]
 
 <a id="ref-2"></a>
 [2] S. V. Patankar, _Numerical Heat Transfer and Fluid Flow_. Washington, DC, USA: Hemisphere Publishing Corporation, 1980.

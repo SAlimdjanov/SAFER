@@ -2,7 +2,7 @@
 !
 ! Author:      Sean S. Alimdjanov, B.Eng.
 ! Created:     2026-06-12
-! Updated:     2026-12-07
+! Updated:     2026-12-09
 !
 ! Version:     v0.1.0
 !
@@ -11,7 +11,7 @@
 module th_initialize
 
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-    use core_types, only: dp, convergence
+    use core_types, only: dp, sim_controls
     use th_types, only: solution_grid, pipe_geometry, boundary_conditions
     use th_closures, only: laminar_wall_drag_coeff
 

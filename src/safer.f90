@@ -4,7 +4,7 @@
 !
 ! Author:      Sean S. Alimdjanov, B.Eng.
 ! Created:     2026-06-12
-! Updated:     2026-12-07
+! Updated:     2026-12-09
 !
 ! Version:     v0.1.0
 !
@@ -17,23 +17,17 @@
 
 program safer
 
-    use core_types, only: dp, convergence
+    use, intrinsic :: iso_fortran_env, only: error_unit
+
     use safer_utils, only: get_path
-    use th_types, only: solution_grid, pipe_geometry, boundary_conditions, fluid_props
-    use th_initialize, only: init_pressure
-    use th_solvers, only: solver_u_star
-    use read_inputs, only: read_deck
+    use th_types, only: solution_grid, th_case
+    use th_driver, only: th_run_case
+    use read_inputs, only: read_modules, read_deck
     use generate_outputs, only: write_report
 
     implicit none
 
-    type(solution_grid) :: grid
-    type(pipe_geometry) :: geometry
-    type(fluid_props) :: props
-    type(boundary_conditions) :: bc
-    type(convergence) :: controls
-    character(:), allocatable :: deck_path, report_path
-    integer :: n_nodes
+    character(:), allocatable :: deck_path, report_path, modules
 
     if (command_argument_count() /= 2) &
         error stop 'Usage: ./safer INPUT.inp OUTPUT.txt'
@@ -41,17 +35,26 @@ program safer
     deck_path = get_path(1)
     report_path = get_path(2)
 
-    call read_deck(deck_path, n_nodes, geometry, bc, props, controls)
-    call init_pressure(grid, geometry, bc, n_nodes)
+    call read_modules(deck_path, modules)
 
-    grid%u = 0.0_dp
+    select case (modules)
+    case ('thermal_hydraulics')
+        block
+            type(solution_grid) :: grid
+            type(th_case) :: case_input
 
-    if (bc%reverse_flow) grid%p_star(2) = bc%p_in + 5.0_dp
+            call read_deck(deck_path, case_input)
+            call th_run_case(case_input, grid)
+            call write_report(report_path, deck_path, grid, case_input%geometry, &
+                              case_input%bc, case_input%props, case_input%controls)
 
-    call solver_u_star(grid, geometry, props, controls)
-    call write_report(report_path, deck_path, grid, geometry, bc, props, controls)
+            write (*, '(a)') 'Report written to '//report_path
+            if (.not. case_input%controls%is_converged) error stop 'Program did not converge'
+        end block
 
-    write (*, '(a)') 'Report written to '//report_path
-    if (.not. controls%achieved) error stop 'Velocity prediction did not converge'
+    case default
+        write (error_unit, '(a)') 'Unknown module(s): "'//modules//'"'
+        error stop 1
+    end select
 
 end program safer

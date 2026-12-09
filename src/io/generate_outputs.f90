@@ -2,7 +2,7 @@
 !
 ! Author:      Sean S. Alimdjanov, B.Eng.
 ! Created:     2026-06-12
-! Updated:     2026-12-07
+! Updated:     2026-12-09
 !
 ! Version:     v0.1.0
 !
@@ -10,7 +10,7 @@
 
 module generate_outputs
 
-    use core_types, only: dp, convergence
+    use core_types, only: dp, sim_controls
     use safer_utils, only: check_io
     use th_types, only: solution_grid, pipe_geometry, boundary_conditions, fluid_props
     use th_calculations, only: mass_flow_rate, reynolds_number, hagen_poiseuille_velocity
@@ -28,8 +28,8 @@ contains
         type(pipe_geometry), intent(in) :: geometry
         type(boundary_conditions), intent(in) :: bc
         type(fluid_props), intent(in) :: props
-        type(convergence), intent(in) :: controls
-        integer :: unit, ios, j
+        type(sim_controls), intent(in) :: controls
+        integer :: unit, io_status, i
         character(512) :: message
         real(dp) :: effective_delta_p, u_ref, re_max
         real(dp) :: m_dot(size(grid%u))
@@ -41,8 +41,9 @@ contains
         u_ref = hagen_poiseuille_velocity(effective_delta_p, geometry%diameter, &
                                           props%mu, geometry%length)
 
-        open (newunit=unit, file=path, status='new', action='write', iostat=ios, iomsg=message)
-        call check_io(ios, path, message)
+        open (newunit=unit, file=path, status='new', action='write', iostat=io_status, &
+              iomsg=message)
+        call check_io(io_status, path, message)
 
         write (unit, '(a)') 'SAFER V0.1.0 RESULTS', '', &
             'Input file: '//deck_path, '', 'INPUT SUMMARY', ''
@@ -54,17 +55,17 @@ contains
         write (unit, '(a,es16.8)') 'Dynamic viscosity [Pa-s] =', props%mu
         write (unit, '(a,es16.8)') 'Inlet pressure [Pa] =', bc%p_in
         write (unit, '(a,es16.8)') 'Outlet pressure [Pa] =', bc%p_out
-        write (unit, '(a,l1)') 'Flow reversal: ', bc%reverse_flow
-        write (unit, '(a,es16.8)') 'Axial body acceleration [m/s^2] =', geometry%axial_gravity
-        write (unit, '(a,es16.8)') 'u_relax =', controls%u_relax
+        write (unit, '(a,l1)') 'Flow reversal enabled: ', bc%reverse_flow
+        write (unit, '(a,es16.8)') 'Axial gravity [m/s^2] =', geometry%axial_gravity
+        write (unit, '(a,es16.8)') 'u under-relax =', controls%u_relax
         write (unit, '(a,es16.8)') 'Velocity tolerance [m/s] =', controls%tol
         write (unit, '(a,i0)') 'Maximum iterations = ', controls%max_iters
 
         write (unit, '(/,a,/,a)') 'SOLUTION SUMMARY', ''
-        write (unit, '(a,l1)') 'Converged = ', controls%achieved
+        write (unit, '(a,l1)') 'Converged = ', controls%is_converged
         write (unit, '(a,i0)') 'Iterations = ', controls%iter_count
         write (unit, '(a,es16.8)') 'Maximum Reynolds number =', re_max
-        write (unit, '(a,es16.8)') 'Fully developed laminar reference [m/s] =', u_ref
+        write (unit, '(a,es16.8)') 'Fully developed laminar reference velocity [m/s] =', u_ref
         write (unit, '(a,es16.8)') 'Maximum absolute velocity error [m/s] =', &
             maxval(abs(grid%u - u_ref))
 
@@ -74,17 +75,17 @@ contains
         end if
 
         write (unit, '(/,a)') 'Face         x [m]           u [m/s]         m_dot [kg/s]'
-        do j = 1, size(grid%u)
-            write (unit, '(i4,3(1x,es17.9))') j, grid%grid_u(j), grid%u(j), m_dot(j)
+        do i = 1, size(grid%u)
+            write (unit, '(i4,3(1x,es17.9))') i, grid%grid_u(i), grid%u(i), m_dot(i)
         end do
 
         write (unit, '(/,a)') 'Node         x [m]         p_star [Pa]'
-        do j = 1, size(grid%p_star)
-            write (unit, '(i4,2(1x,es17.9))') j, grid%grid_p(j), grid%p_star(j)
+        do i = 1, size(grid%p_star)
+            write (unit, '(i4,2(1x,es17.9))') i, grid%grid_p(i), grid%p_star(i)
         end do
 
-        close (unit, iostat=ios, iomsg=message)
-        call check_io(ios, path, message)
+        close (unit, iostat=io_status, iomsg=message)
+        call check_io(io_status, path, message)
     end subroutine write_report
 
 end module generate_outputs

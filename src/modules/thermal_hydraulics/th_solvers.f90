@@ -2,7 +2,7 @@
 !
 ! Author:      Sean S. Alimdjanov, B.Eng.
 ! Created:     2026-06-12
-! Updated:     2026-12-07
+! Updated:     2026-12-09
 !
 ! Version:     v0.1.0
 !
@@ -11,7 +11,7 @@
 module th_solvers
 
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-    use core_types, only: dp, convergence
+    use core_types, only: dp, sim_controls
     use th_types, only: solution_grid, pipe_geometry, fluid_props, boundary_conditions
     use th_initialize, only: init_momentum
     use th_closures, only: laminar_wall_drag_coeff
@@ -23,11 +23,11 @@ module th_solvers
 
 contains
 
-    subroutine solver_u_star(grid, geometry, props, conv_params)
+    subroutine solver_u_star(grid, geometry, props, controls)
         type(solution_grid), intent(inout) :: grid
         type(pipe_geometry), intent(in) :: geometry
         type(fluid_props), intent(in) :: props
-        type(convergence), intent(inout) :: conv_params
+        type(sim_controls), intent(inout) :: controls
 
         real(dp) :: a_prev(grid%n_centers), diag(grid%n_centers)
         real(dp) :: a_next(grid%n_centers), rhs(grid%n_centers)
@@ -37,14 +37,14 @@ contains
 
         n = grid%n_centers
         wall_drag = laminar_wall_drag_coeff(props%mu, geometry%diameter)
-        conv_params%achieved = .false.
-        conv_params%iter_count = 0
+        controls%is_converged = .false.
+        controls%iter_count = 0
 
-        do while (conv_params%iter_count < conv_params%max_iters)
-            conv_params%iter_count = conv_params%iter_count + 1
+        do while (controls%iter_count < controls%max_iters)
+            controls%iter_count = controls%iter_count + 1
             call init_momentum(grid, geometry, props%rho, props%mu, geometry%axial_gravity, &
                                a_prev, diag, a_next, rhs)
-            momentum_rhs_scale = max(maxval(abs(rhs)), wall_drag*conv_params%tol)
+            momentum_rhs_scale = max(maxval(abs(rhs)), wall_drag*controls%tol)
 
             do j = 2, n
                 factor = a_prev(j)/diag(j - 1)
@@ -61,9 +61,9 @@ contains
             if (.not. all(ieee_is_finite(u_candidate))) return
 
             update_error = maxval(abs(u_candidate - grid%u))
-            grid%u = conv_params%u_relax*u_candidate + (1.0_dp - conv_params%u_relax)*grid%u
+            grid%u = controls%u_relax*u_candidate + (1.0_dp - controls%u_relax)*grid%u
 
-            if (update_error > conv_params%tol) cycle
+            if (update_error > controls%tol) cycle
 
             call init_momentum(grid, geometry, props%rho, props%mu, geometry%axial_gravity, &
                                a_prev, diag, a_next, rhs)
@@ -72,8 +72,8 @@ contains
             rhs(:n - 1) = rhs(:n - 1) + a_next(:n - 1)*(grid%u(2:) - grid%u(:n - 1))
             momentum_error = maxval(abs(rhs))
 
-            if (momentum_error <= 1.0e-9_dp*momentum_rhs_scale + wall_drag*conv_params%tol) then
-                conv_params%achieved = .true.
+            if (momentum_error <= 1.0e-9_dp*momentum_rhs_scale + wall_drag*controls%tol) then
+                controls%is_converged = .true.
                 return
             end if
 

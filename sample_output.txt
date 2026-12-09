@@ -11,9 +11,9 @@ Density [kg/m^3] =  1.00000000E+03
 Dynamic viscosity [Pa-s] =  1.00000000E-03
 Inlet pressure [Pa] =  1.00010000E+05
 Outlet pressure [Pa] =  1.00000000E+05
-Flow reversal: F
-Axial body acceleration [m/s^2] =  0.00000000E+00
-u_relax =  5.00000000E-01
+Flow reversal enabled: F
+Axial gravity [m/s^2] =  0.00000000E+00
+u under-relax =  5.00000000E-01
 Velocity tolerance [m/s] =  1.00000000E-10
 Maximum iterations = 500
 
@@ -22,7 +22,7 @@ SOLUTION SUMMARY
 Converged = T
 Iterations = 28
 Maximum Reynolds number =  1.35000000E+02
-Fully developed laminar reference [m/s] =  1.12500000E-02
+Fully developed laminar reference velocity [m/s] =  1.12500000E-02
 Maximum absolute velocity error [m/s] =  4.21713549E-11
 Maximum interior mass imbalance [kg/s] =  6.81434076E-14
 

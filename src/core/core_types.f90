@@ -2,7 +2,7 @@
 !
 ! Author:      Sean S. Alimdjanov, B.Eng.
 ! Created:     2026-06-12
-! Updated:     2026-12-07
+! Updated:     2026-12-09
 !
 ! Version:     v0.1.0
 !
@@ -16,12 +16,12 @@ module core_types
 
     real(dp), parameter :: pi = acos(-1.0_dp)
 
-    type :: convergence
+    type :: sim_controls
         real(dp) :: tol
         real(dp) :: u_relax = 1.0_dp
         integer :: max_iters = 100
         integer :: iter_count = 0
-        logical :: achieved = .false.
+        logical :: is_converged = .false.
     end type
 
 end module core_types
