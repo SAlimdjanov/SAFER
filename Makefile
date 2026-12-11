@@ -18,6 +18,7 @@ UTIL_OBJECTS := $(sort $(OBJ_DIR)/utils/safer_utils.o \
                        $(patsubst src/%.f90,$(OBJ_DIR)/%.o,$(UTIL_SOURCES)))
 
 OBJECTS := $(OBJ_DIR)/core/core_types.o \
+           $(OBJ_DIR)/core/core_math.o \
            $(TH_DIR)/th_types.o \
            $(TH_DIR)/th_closures.o \
            $(TH_DIR)/th_initialize.o \
@@ -62,7 +63,8 @@ $(TH_DIR)/th_types.o: $(OBJ_DIR)/core/core_types.o
 $(TH_DIR)/th_calculations.o: $(OBJ_DIR)/core/core_types.o
 $(TH_DIR)/th_closures.o: $(TH_DIR)/th_types.o $(TH_DIR)/th_calculations.o
 $(TH_DIR)/th_initialize.o: $(TH_DIR)/th_types.o $(TH_DIR)/th_closures.o
-$(TH_DIR)/th_solvers.o: $(TH_DIR)/th_closures.o $(TH_DIR)/th_initialize.o
+$(TH_DIR)/th_solvers.o: $(TH_DIR)/th_closures.o $(TH_DIR)/th_initialize.o \
+                        $(OBJ_DIR)/core/core_types.o
 $(OBJ_DIR)/utils/safer_utils.o: $(OBJ_DIR)/core/core_types.o
 $(OBJ_DIR)/io/generate_outputs.o: $(TH_DIR)/th_types.o $(TH_DIR)/th_calculations.o \
                                   $(OBJ_DIR)/utils/safer_utils.o

@@ -11,14 +11,16 @@
 module th_solvers
 
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+
     use core_types, only: dp, sim_controls
+    use core_math, only: solve_tridiagonal
     use th_types, only: solution_grid, pipe_geometry, fluid_props, boundary_conditions
     use th_initialize, only: init_momentum
     use th_closures, only: laminar_wall_drag_coeff
 
     implicit none
 
-    private
+    private :: momentum_residual
     public :: solver_u_star
 
 contains
@@ -32,8 +34,8 @@ contains
         real(dp) :: a_prev(grid%n_centers), diag(grid%n_centers)
         real(dp) :: a_next(grid%n_centers), rhs(grid%n_centers)
         real(dp) :: u_candidate(grid%n_centers)
-        real(dp) :: factor, update_error, momentum_error, momentum_rhs_scale, wall_drag
-        integer :: n, j
+        real(dp) :: update_error, momentum_error, momentum_rhs_scale, wall_drag
+        integer :: n
 
         n = grid%n_centers
         wall_drag = laminar_wall_drag_coeff(props%mu, geometry%diameter)
@@ -42,22 +44,12 @@ contains
 
         do while (controls%iter_count < controls%max_iters)
             controls%iter_count = controls%iter_count + 1
+
             call init_momentum(grid, geometry, props%rho, props%mu, geometry%axial_gravity, &
                                a_prev, diag, a_next, rhs)
             momentum_rhs_scale = max(maxval(abs(rhs)), wall_drag*controls%tol)
 
-            do j = 2, n
-                factor = a_prev(j)/diag(j - 1)
-                diag(j) = diag(j) - factor*a_next(j - 1)
-                rhs(j) = rhs(j) - factor*rhs(j - 1)
-            end do
-
-            u_candidate(n) = rhs(n)/diag(n)
-
-            do j = n - 1, 1, -1
-                u_candidate(j) = (rhs(j) - a_next(j)*u_candidate(j + 1))/diag(j)
-            end do
-
+            call solve_tridiagonal(a_prev, diag, a_next, rhs, u_candidate)
             if (.not. all(ieee_is_finite(u_candidate))) return
 
             update_error = maxval(abs(u_candidate - grid%u))
@@ -67,18 +59,26 @@ contains
 
             call init_momentum(grid, geometry, props%rho, props%mu, geometry%axial_gravity, &
                                a_prev, diag, a_next, rhs)
-            rhs = wall_drag*grid%u - rhs
-            rhs(2:) = rhs(2:) + a_prev(2:)*(grid%u(:n - 1) - grid%u(2:))
-            rhs(:n - 1) = rhs(:n - 1) + a_next(:n - 1)*(grid%u(2:) - grid%u(:n - 1))
-            momentum_error = maxval(abs(rhs))
+            momentum_error = momentum_residual(grid%u, a_prev, a_next, rhs, wall_drag)
 
             if (momentum_error <= 1.0e-9_dp*momentum_rhs_scale + wall_drag*controls%tol) then
                 controls%is_converged = .true.
                 return
             end if
-
         end do
 
     end subroutine solver_u_star
+
+    pure function momentum_residual(u, a_prev, a_next, rhs, wall_drag) result(norm)
+        real(dp), intent(in) :: u(:), a_prev(:), a_next(:), rhs(:), wall_drag
+        real(dp) :: norm, residual(size(u))
+        integer :: n
+
+        n = size(u)
+        residual = wall_drag*u - rhs
+        residual(2:) = residual(2:) + a_prev(2:)*(u(:n - 1) - u(2:))
+        residual(:n - 1) = residual(:n - 1) + a_next(:n - 1)*(u(2:) - u(:n - 1))
+        norm = maxval(abs(residual))
+    end function momentum_residual
 
 end module th_solvers
